@@ -61,8 +61,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .scr .img{position:absolute;inset:0;background:center/cover no-repeat}
 .scr .img::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,34,46,.94),rgba(6,34,46,.74) 55%,rgba(6,34,46,.42))}
 .scr .scene,.mscene{position:absolute;inset:0}
-.scr .scene svg,.mscene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.scr .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--veil) 0%,color-mix(in srgb,var(--veil) 82%,transparent) 34%,color-mix(in srgb,var(--veil) 30%,transparent) 56%,transparent 70%)}
+.scr .scene svg,.mscene svg,.scr .scene img,.mscene img,.thumb img,.th img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.scr .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--veil) 0%,color-mix(in srgb,var(--veil) var(--v1,82%),transparent) 34%,color-mix(in srgb,var(--veil) var(--v2,30%),transparent) 56%,transparent 70%)}
 .steam path{animation:steam 7s ease-in-out infinite;opacity:0}
 .steam .s2{animation-delay:-2.3s}.steam .s3{animation-delay:-4.6s}
 @keyframes steam{0%{opacity:0;transform:translateY(24px)}35%{opacity:.38}75%{opacity:.16}100%{opacity:0;transform:translateY(-46px)}}
@@ -72,6 +72,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .scr .in{position:relative;height:100%;padding:5.5cqh 6cqw;display:flex;flex-direction:column}
 .scr .hd{display:flex;justify-content:space-between;gap:3cqw;font-size:min(2.6cqh,2cqw);color:rgba(234,246,250,.78)}
 .scr .hd b{font-weight:600;color:#eaf6fa}
+.scr .scene~.in .hd,.scr .scene~.in .back,.scr .scene~.in .zn{text-shadow:0 1px 10px rgba(0,0,0,.55)}
+.scr .scene~.in .tm{text-shadow:0 4px 40px rgba(0,0,0,.3)}
 .scr .clock{font-variant-numeric:tabular-nums}
 .scr .mid{margin:auto 0}
 .scr .ty{display:flex;align-items:center;gap:1.8cqh;font:500 min(6cqh,5cqw)/1.1 var(--hd);color:var(--c)}
@@ -276,6 +278,7 @@ dialog h3{font-size:26px}
 .picks input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-radius:9px;background:none;padding:2px;cursor:pointer}
 .scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
 .scenes label{position:relative;cursor:pointer}
+.scenes .grp{grid-column:1/-1;font-size:13px;color:var(--soft);font-weight:600;margin-top:4px}
 .scenes input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .scenes .sc{display:grid;gap:6px;font-size:13px;line-height:1.25;padding:6px;border-radius:10px;border:1.5px solid var(--line)}
 .scenes .th{position:relative;display:block;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:linear-gradient(135deg,var(--ink),var(--soft))}
@@ -344,12 +347,12 @@ const UI = {
 const svg = (p, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const COLORS = ['#35d0ff', '#ffb547', '#ff7a59', '#5ee0c0', '#9db7ff', '#ff2e7e', '#f4e04d', '#eaf6fa'];
 const DEF = [
-  {id:'inicio', name:'Começamos em breve', min:10, icon:'play', color:'#35d0ff', bg:'', scene:'inicio'},
-  {id:'cafe', name:'Coffee break', min:15, icon:'cup', color:'#ffb547', bg:'', scene:'cafe'},
-  {id:'almoco', name:'Almoço', min:60, icon:'food', color:'#ff7a59', bg:'', scene:'almoco'},
-  {id:'lab', name:'Laboratório', min:30, icon:'flask', color:'#5ee0c0', bg:'', scene:'lab'},
-  {id:'grupo', name:'Atividade em grupo', min:20, icon:'group', color:'#9db7ff', bg:'', scene:'grupo'},
-  {id:'rapida', name:'Pausa rápida', min:5, icon:'bolt', color:'#ff2e7e', bg:'', scene:'pausa'}
+  {id:'inicio', name:'Começamos em breve', min:10, icon:'play', color:'#35d0ff', bg:'', scene:'pinicio'},
+  {id:'cafe', name:'Coffee break', min:15, icon:'cup', color:'#ffb547', bg:'', scene:'pcafe'},
+  {id:'almoco', name:'Almoço', min:60, icon:'food', color:'#ff7a59', bg:'', scene:'palmoco'},
+  {id:'lab', name:'Laboratório', min:30, icon:'flask', color:'#5ee0c0', bg:'', scene:'plab'},
+  {id:'grupo', name:'Atividade em grupo', min:20, icon:'group', color:'#9db7ff', bg:'', scene:'pgrupo'},
+  {id:'rapida', name:'Pausa rápida', min:5, icon:'bolt', color:'#ff2e7e', bg:'', scene:'ppausa'}
 ];
 const ZONES = [
   ['America/Sao_Paulo','Brasília'], ['America/Manaus','Manaus'], ['America/Noronha','Noronha'],
@@ -362,7 +365,7 @@ const KEY = 'intervalo-rb-v1';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const okColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#ffb547';
 
-let S = {types: DEF.map(t => ({...t})), sel:'cafe', mode:'dur', min:15, until:'', title:'', msg:'', music:false, beep:true, qr:true, brand:'Robson Brandão', course:'', zones:[], link:''};
+let S = {v:2, types: DEF.map(t => ({...t})), sel:'cafe', mode:'dur', min:15, until:'', title:'', msg:'', music:false, beep:true, qr:true, brand:'Robson Brandão', course:'', zones:[], link:''};
 let R = null;
 
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -375,7 +378,7 @@ function fmt(sec) {
   return h ? `${h}:${p2(m)}:${p2(s)}` : `${p2(m)}:${p2(s)}`;
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } }
-function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && typeof d === 'object') Object.assign(S, d); } catch (e) {} }
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && typeof d === 'object') { if (!('v' in d)) d.v = 1; Object.assign(S, d); } } catch (e) {} }
 const curType = () => S.types.find(t => t.id === S.sel) || S.types[0];
 const typeById = id => S.types.find(t => t.id === id) || curType();
 
@@ -404,7 +407,7 @@ const unhex = h => { try { return new TextDecoder().decode(new Uint8Array((h.mat
 function mlink(st, t) {
   const b = base();
   if (!b) return '';
-  return b + '#vb-' + [Math.round(st.end / 1000).toString(36), Math.round(st.total).toString(36), okColor(t.color).slice(1), ICONS[t.icon] ? t.icon : 'cup', hex(st.title.slice(0, 32)), !t.bg && SCENES[t.scene] ? t.scene : 'x'].join('-');
+  return b + '#vb-' + [Math.round(st.end / 1000).toString(36), Math.round(st.total).toString(36), okColor(t.color).slice(1), ICONS[t.icon] ? t.icon : 'cup', hex(st.title.slice(0, 32)), !t.bg && hasScene(t.scene) ? t.scene : 'x'].join('-');
 }
 let qrMemo = {};
 function qrSvg(text) {
@@ -726,6 +729,23 @@ ${vine}`);
 
 const sceneCache = {};
 let sceneN = 0;
+/* fotos de fundo (arquivos em img/) */
+const PHOTOS = {
+  pcafe: {name: 'Cafeteria', file: 'cafe', veil: '#120a05', v1: '76%', v2: '26%', fx: '72%'},
+  palmoco: {name: 'Almoço', file: 'almoco', veil: '#0c2a2b', v1: '80%', v2: '30%', fx: '78%'},
+  plab: {name: 'Mesa de trabalho', file: 'lab', veil: '#0a0d13', v1: '70%', v2: '22%', fx: '70%'},
+  pinicio: {name: 'Sala de treinamento', file: 'inicio', veil: '#141619', v1: '88%', v2: '42%', fx: '80%'},
+  pgrupo: {name: 'Mesa de equipe', file: 'grupo', veil: '#0b2342', v1: '78%', v2: '28%', fx: '72%'},
+  ppausa: {name: 'Fim de tarde', file: 'pausa', veil: '#2a1907', v1: '92%', v2: '55%', fx: '62%'}
+};
+const hasScene = k => !!(PHOTOS[k] || SCENES[k]);
+const sceneName = k => PHOTOS[k] ? 'Foto: ' + PHOTOS[k].name.toLowerCase() : SCENE_INFO[k] ? 'Ilustração: ' + SCENE_INFO[k].name.toLowerCase() : 'só a cor';
+const veilStyle = k => { const p = PHOTOS[k]; return p ? `--veil:${p.veil};--v1:${p.v1};--v2:${p.v2}` : `--veil:${SCENE_INFO[k].veil}`; };
+function sceneArt(k, mini) {
+  const p = PHOTOS[k];
+  if (p) return `<img src="img/${p.file}${mini ? '-mini' : ''}.webp" alt="" decoding="async" style="object-position:${p.fx} 50%">`;
+  return sceneSVG(k);
+}
 function sceneSVG(k) {
   if (!SCENES[k]) return '';
   sceneCache[k] = sceneCache[k] || SCENES[k]();
@@ -737,7 +757,7 @@ function sceneSVG(k) {
 function scrHTML(t) {
   const ic = ICONS[t.icon] || ICONS.cup;
   return `<div class="scr" style="--c:${okColor(t.color)}">
-    ${t.bg ? '<div class="img"></div>' : SCENES[t.scene] ? `<div class="scene" style="--veil:${SCENE_INFO[t.scene].veil}">${sceneSVG(t.scene)}</div>` : `<div class="bg"></div><div class="motif">${svg(ic, 1.1)}</div>`}
+    ${t.bg ? '<div class="img"></div>' : hasScene(t.scene) ? `<div class="scene" style="${veilStyle(t.scene)}">${sceneArt(t.scene)}</div>` : `<div class="bg"></div><div class="motif">${svg(ic, 1.1)}</div>`}
     <div class="in">
       <div class="hd"><span><b data-r="brand"></b><span data-r="course"></span></span><span class="clock" data-r="clock"></span></div>
       <div class="mid">
@@ -813,7 +833,7 @@ function renderPreview() {
 /* painel */
 function renderTypes() {
   $('types').innerHTML = S.types.map(t => `<button type="button" data-id="${esc(t.id)}" aria-pressed="${t.id === S.sel}" style="--c:${okColor(t.color)}"><span class="ico">${svg(ICONS[t.icon] || ICONS.cup)}</span><span>${esc(t.name)}<small>${+t.min} min</small></span></button>`).join('');
-  $('tlist').innerHTML = S.types.map(t => `<div class="trow" style="--c:${okColor(t.color)}">${t.bg ? `<span class="thumb" data-bg="${esc(t.id)}"></span>` : SCENES[t.scene] ? `<span class="thumb">${sceneSVG(t.scene)}</span>` : '<span class="thumb plain"></span>'}<span class="ico">${svg(ICONS[t.icon] || ICONS.cup)}</span><div class="tx"><b>${esc(t.name)}</b><small>${+t.min} min · ${t.bg ? 'foto própria' : SCENES[t.scene] ? SCENE_INFO[t.scene].name : 'só a cor'}</small></div><button class="btn" type="button" data-edit="${esc(t.id)}">Editar</button></div>`).join('');
+  $('tlist').innerHTML = S.types.map(t => `<div class="trow" style="--c:${okColor(t.color)}">${t.bg ? `<span class="thumb" data-bg="${esc(t.id)}"></span>` : hasScene(t.scene) ? `<span class="thumb">${sceneArt(t.scene, true)}</span>` : '<span class="thumb plain"></span>'}<span class="ico">${svg(ICONS[t.icon] || ICONS.cup)}</span><div class="tx"><b>${esc(t.name)}</b><small>${+t.min} min · ${t.bg ? 'foto própria' : sceneName(t.scene)}</small></div><button class="btn" type="button" data-edit="${esc(t.id)}">Editar</button></div>`).join('');
   $('tlist').querySelectorAll('[data-bg]').forEach(e => { const t = typeById(e.dataset.bg); e.style.backgroundImage = `url("${t.bg}")`; });
 }
 function renderChips() {
@@ -1020,8 +1040,8 @@ function showMob(code) {
   m.hidden = false;
   document.body.style.overflow = 'hidden';
   m.style.setProperty('--c', okColor('#' + (col || '')));
-  m.classList.toggle('has-scene', !!SCENES[sc]);
-  m.innerHTML = `${SCENES[sc] ? `<div class="mscene" style="--veil:${SCENE_INFO[sc].veil}">${sceneSVG(sc)}</div>` : '<div class="bg"></div>'}<div class="in"><div class="ty">${svg(ICONS[icon] || ICONS.cup)}<span id="mt"></span></div><div class="tm" role="timer" id="mtm"></div><div class="bar"><i id="mbar"></i></div><div class="back" id="mback"></div><p>O timer roda no seu celular. Deixe esta tela ⁠​‌​‌​​‌​​‌‌​‌‌‌‌​‌‌​​​‌​​‌‌‌​​‌‌​‌‌​‌‌‌‌​‌‌​‌‌‌​​​‌​​​​​​‌​​​​‌​​‌‌‌​​‌​​‌‌​​​​‌​‌‌​‌‌‌​​‌‌​​‌​​‌‌​​​​‌‌‌​‌​​​‌‌​‌‌​‌‌‌‌​​‌​​​​​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​⁠aberta e volte quando zerar.</p></div><a class="bye" href="#">Sou o professor: abrir o painel</a>`;
+  m.classList.toggle('has-scene', hasScene(sc));
+  m.innerHTML = `${hasScene(sc) ? `<div class="mscene" style="${veilStyle(sc)}">${sceneArt(sc)}</div>` : '<div class="bg"></div>'}<div class="in"><div class="ty">${svg(ICONS[icon] || ICONS.cup)}<span id="mt"></span></div><div class="tm" role="timer" id="mtm"></div><div class="bar"><i id="mbar"></i></div><div class="back" id="mback"></div><p>O timer roda no seu celular. Deixe esta tela ⁠​‌​‌​​‌​​‌‌​‌‌‌‌​‌‌​​​‌​​‌‌‌​​‌‌​‌‌​‌‌‌‌​‌‌​‌‌‌​​​‌​​​​​​‌​​​​‌​​‌‌‌​​‌​​‌‌​​​​‌​‌‌​‌‌‌​​‌‌​​‌​​‌‌​​​​‌‌‌​‌​​​‌‌​‌‌​‌‌‌‌​​‌​​​​​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​⁠aberta e volte quando zerar.</p></div><a class="bye" href="#">Sou o professor: abrir o painel</a>`;
   $('mt').textContent = title;
   document.title = title + ' · Intervalo';
   delete m.dataset.v;
@@ -1060,7 +1080,8 @@ function openEd(id) {
   $('d-colors').innerHTML = COLORS.map(c => `<label><input type="radio" name="dcolor" value="${c}" ${c === ed.color ? 'checked' : ''} aria-label="Cor ${c}"><span class="sw2" style="background:${c}"></span></label>`).join('') + `<label class="cp">Outra <input type="color" id="d-cpick" value="${okColor(ed.color)}"></label>`;
   $('d-cpick').addEventListener('input', e => { ed.color = e.target.value; $('d-colors').querySelectorAll('input[type=radio]').forEach(r => r.checked = false); });
   edThumb();
-  $('d-scenes').innerHTML = [['', 'Só a cor'], ...Object.keys(SCENE_INFO).map(k => [k, SCENE_INFO[k].name])].map(([k, n]) => `<label><input type="radio" name="dscene" value="${k}" ${(ed.scene || '') === k ? 'checked' : ''}><span class="sc"><span class="th">${k ? sceneSVG(k) : ''}</span>${n}</span></label>`).join('');
+  const pick = ([k, n]) => `<label><input type="radio" name="dscene" value="${k}" ${(ed.scene || '') === k ? 'checked' : ''}><span class="sc"><span class="th">${k ? sceneArt(k, true) : ''}</span>${n}</span></label>`;
+  $('d-scenes').innerHTML = `<span class="grp">Fotos</span>${Object.keys(PHOTOS).map(k => pick([k, PHOTOS[k].name])).join('')}<span class="grp">Ilustrações</span>${Object.keys(SCENE_INFO).map(k => pick([k, SCENE_INFO[k].name])).join('')}${pick(['', 'Só a cor'])}`;
   $('d-imghint').textContent = 'A foto substitui o cenário e ganha um véu escuro para o tempo continuar legível.';
   $('d-del').hidden = !id || S.types.length < 2;
   $('d-del').textContent = 'Excluir tipo';
@@ -1222,7 +1243,14 @@ function start(d) {
   if (d && d.S && typeof d.S === 'object') Object.assign(S, d.S);
   if (!Array.isArray(S.types) || !S.types.length) S.types = DEF.map(t => ({...t}));
   if (!Array.isArray(S.zones)) S.zones = [];
-  S.types.forEach(t => { if (!('scene' in t)) { const d = DEF.find(x => x.id === t.id); t.scene = d ? d.scene : ''; } });
+  const OLD = {inicio: 'inicio', cafe: 'cafe', almoco: 'almoco', lab: 'lab', grupo: 'grupo', rapida: 'pausa'};
+  S.types.forEach(t => {
+    const d = DEF.find(x => x.id === t.id);
+    if (!('scene' in t)) t.scene = d ? d.scene : '';
+    else if ((S.v || 0) < 2 && d && t.scene === OLD[t.id]) t.scene = d.scene;
+  });
+  S.v = 2;
+  save();
   syncFields(); renderTypes(); renderChips(); renderZones(); linkHint(); renderPreview();
   setInterval(() => { if ($('stage').hidden && $('mob').hidden) renderPreview(); }, 10000);
   route();
