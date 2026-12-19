@@ -86,9 +86,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .scr .zn b{color:#eaf6fa;font-weight:600;font-variant-numeric:tabular-nums}
 .scr .msg{margin-top:3.4cqh;max-width:50cqw;font-size:min(3cqh,2.5cqw);line-height:1.35;white-space:pre-line;padding-left:2cqw;border-left:.5cqh solid var(--c);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .scr .msg:empty{display:none}
-.scr .qr{position:absolute;right:5cqw;bottom:6cqh;display:flex;align-items:center;gap:1.8cqh;background:#fff;color:#06222e;border-radius:2cqh;padding:1.6cqh 2.4cqh 1.6cqh 1.6cqh;font-size:min(2.2cqh,1.8cqw);line-height:1.3;max-width:34cqw}
-.scr .qr svg{width:16cqh;height:16cqh;flex:none;display:block}
-.scr .qr b{display:block;font:600 min(2.6cqh,2.1cqw)/1.2 var(--hd);margin-bottom:.4cqh}
+.scr .qr{position:absolute;right:4cqw;bottom:5cqh;display:flex;flex-direction:column;align-items:center;gap:.8cqh;background:rgba(255,255,255,.94);color:#06222e;border-radius:1.4cqh;padding:1.1cqh 1.1cqh .9cqh;line-height:1.2;text-align:center}
+.scr .qr svg{width:11cqh;height:11cqh;flex:none;display:block}
+.scr .qr b{display:block;font:600 min(1.6cqh,1.3cqw)/1.1 var(--hd);white-space:nowrap}
 .scr .qr.ph svg{opacity:.3}
 .scr .tag{display:none;font:600 .45em/1 var(--hd);color:#06222e;background:#eaf6fa;border-radius:1cqh;padding:.8cqh 1.4cqh;margin-left:1cqh}
 .scr.paused .tag{display:inline-block}
@@ -786,11 +786,11 @@ function setQR(r, link, hide) {
   q.dataset.k = k;
   if (!link) {
     q.className = 'qr ph';
-    q.innerHTML = svg(ICONS.code, 1.4) + '<span><b>Timer no celular</b>Defina o link público em Ajustes</span>';
+    q.innerHTML = svg(ICONS.code, 1.4) + '<b>Link em Ajustes</b>';
     return;
   }
   q.className = 'qr';
-  q.innerHTML = qrSvg(link) + '<span><b>Leve o timer no celular</b>Aponte a câmera para o código</span>';
+  q.innerHTML = qrSvg(link) + '<b>Timer no celular</b>';
 }
 
 /* prévia */
