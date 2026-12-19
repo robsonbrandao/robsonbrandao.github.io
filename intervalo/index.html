@@ -97,7 +97,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .scr .ty svg{width:1em;height:1em;flex:none}
 .scr .tm{font:500 min(31cqh,25cqw)/.92 var(--hd);font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:1.4cqh 0 2.8cqh;transition:color .4s}
 .scr .tm.long{font-size:min(23cqh,17cqw)}
-.scr .bar{height:1.1cqh;max-width:60cqw;border-radius:2cqh;background:rgba(234,246,250,.16);overflow:hidden}
+.scr .ck{display:inline-flex;flex-direction:column;max-width:100%}
+.scr .bars{display:grid;gap:.9cqh;padding:0 .4cqh}
+.scr .bar{height:1.1cqh;border-radius:2cqh;background:rgba(234,246,250,.16);overflow:hidden}
+.scr .bar.sub{height:.5cqh}
+.scr .bar.sub i{opacity:.65}
 .scr .bar i{display:block;height:100%;width:100%;background:var(--c);border-radius:inherit;transition:width .3s linear}
 .scr .back{font:500 min(4.4cqh,3.6cqw)/1.2 var(--hd);margin-top:3cqh}
 .scr .zn{display:flex;flex-wrap:wrap;gap:.6cqh 3cqw;font-size:min(2.7cqh,2.2cqw);color:rgba(234,246,250,.78);margin-top:1.2cqh}
@@ -117,7 +121,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .scr.paused .tag{display:inline-block}
 .scr.paused .tm{opacity:.45}
 .scr.last .tm,.scr.over .tm{color:var(--hot)}
-.scr.last .bar i{background:var(--hot)}
+.scr.last .bar i,.scr.over .bar i{background:var(--hot)}
 .scr.over .tm{animation:pulse 1.3s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 .ctl{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:20px}
@@ -298,8 +302,13 @@ kbd{font:600 13px/1 var(--hd);background:var(--card);border:1px solid var(--line
 #mob .ty svg{width:1.05em;height:1.05em;flex:none}
 #mob .tm{font:500 clamp(84px,27vw,200px)/.9 var(--hd);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 #mob .tm.long{font-size:clamp(60px,19vw,160px)}
+#mob .ck{display:inline-flex;flex-direction:column;justify-self:start;max-width:100%}
+#mob .bars{display:grid;gap:7px;padding:0 3px}
 #mob .bar{height:10px;border-radius:9px;background:rgba(234,246,250,.16);overflow:hidden}
-#mob .bar i{display:block;height:100%;background:var(--c);border-radius:inherit}
+#mob .bar.sub{height:4px}
+#mob .bar.sub i{opacity:.65}
+#mob.last .bar i,#mob.over .bar i{background:var(--hot)}
+#mob .bar i{display:block;height:100%;background:var(--c);border-radius:inherit;transition:width .3s linear}
 #mob .back{font:500 22px/1.25 var(--hd)}
 #mob p{margin:0;color:rgba(234,246,250,.74);font-size:15px;max-width:40ch}
 #mob.last .tm,#mob.over .tm{color:var(--hot)}
@@ -845,8 +854,7 @@ function scrHTML(t) {
       <div class="hd"><span><b data-r="brand"></b><span data-r="course"></span></span><span class="clock" data-r="clock"></span></div>
       <div class="mid">
         <div class="ty">${svg(ic)}<span data-r="title"></span><span class="tag">Pausado</span></div>
-        <div class="tm" role="timer" data-r="tm"></div>
-        <div class="bar"><i data-r="bar"></i></div>
+        <div class="ck"><div class="tm" role="timer" data-r="tm"></div><div class="bars"><div class="bar"><i data-r="bar"></i></div><div class="bar sub" data-r="hrw" hidden><i data-r="hr"></i></div><div class="bar sub"><i data-r="sec"></i></div></div></div>
         <div class="back" data-r="back"></div>
         <div class="zn" data-r="zn"></div>
         <div class="msg" data-r="msg"></div>
@@ -873,7 +881,11 @@ function paint(r, st) {
   const txt = st.over ? '00:00' : fmt(st.left);
   if (r.tm.textContent !== txt) r.tm.textContent = txt;
   r.tm.classList.toggle('long', txt.length > 5);
-  r.bar.style.width = (st.over ? 0 : Math.max(0, Math.min(1, st.left / st.total)) * 100) + '%';
+  const pc = v => (st.over ? 0 : Math.max(0, Math.min(1, v)) * 100) + '%';
+  r.bar.style.width = pc(st.left / st.total);
+  r.hrw.hidden = st.over || st.left <= 3600;
+  r.hr.style.width = pc((st.left % 3600) / 3600);
+  r.sec.style.width = pc(st.left >= st.total ? 1 : (st.left % 60) / 60);
   const end = new Date(st.end), extra = S.zones.filter(z => z !== tz);
   r.back.textContent = st.over ? (st.start ? `Começou há ${fmt(st.overBy)}` : `Intervalo encerrado há ${fmt(st.overBy)}`)
     : st.paused ? (st.start ? 'Contagem pausada' : 'Intervalo pausado')
@@ -1129,7 +1141,7 @@ function showMob(code) {
   document.body.style.overflow = 'hidden';
   m.style.setProperty('--c', okColor('#' + (col || '')));
   m.classList.toggle('has-scene', hasScene(sc));
-  m.innerHTML = `${hasScene(sc) ? `<div class="mscene" style="${veilStyle(sc)}">${sceneArt(sc)}</div>` : '<div class="bg"></div>'}<div class="in"><div class="ty">${svg(ICONS[icon] || ICONS.cup)}<span id="mt"></span></div><div class="tm" role="timer" id="mtm"></div><div class="bar"><i id="mbar"></i></div><div class="back" id="mback"></div><p>O timer roda no seu celular. Deixe esta tela ⁠​‌​‌​​‌​​‌‌​‌‌‌‌​‌‌​​​‌​​‌‌‌​​‌‌​‌‌​‌‌‌‌​‌‌​‌‌‌​​​‌​​​​​​‌​​​​‌​​‌‌‌​​‌​​‌‌​​​​‌​‌‌​‌‌‌​​‌‌​​‌​​‌‌​​​​‌‌‌​‌​​​‌‌​‌‌​‌‌‌‌​​‌​​​​​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​⁠aberta e volte quando zerar.</p></div><a class="bye" href="#">Sou o professor: abrir o painel</a>`;
+  m.innerHTML = `${hasScene(sc) ? `<div class="mscene" style="${veilStyle(sc)}">${sceneArt(sc)}</div>` : '<div class="bg"></div>'}<div class="in"><div class="ty">${svg(ICONS[icon] || ICONS.cup)}<span id="mt"></span></div><div class="ck"><div class="tm" role="timer" id="mtm"></div><div class="bars"><div class="bar"><i id="mbar"></i></div><div class="bar sub"><i id="msec"></i></div></div></div><div class="back" id="mback"></div><p>O timer roda no seu celular. Deixe esta tela ⁠​‌​‌​​‌​​‌‌​‌‌‌‌​‌‌​​​‌​​‌‌‌​​‌‌​‌‌​‌‌‌‌​‌‌​‌‌‌​​​‌​​​​​​‌​​​​‌​​‌‌‌​​‌​​‌‌​​​​‌​‌‌​‌‌‌​​‌‌​​‌​​‌‌​​​​‌‌‌​‌​​​‌‌​‌‌​‌‌‌‌​​‌​​​​​​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​⁠aberta e volte quando zerar.</p></div><a class="bye" href="#">Sou o professor: abrir o painel</a>`;
   $('mt').textContent = title;
   document.title = title + ' · Intervalo';
   delete m.dataset.v;
@@ -1138,6 +1150,7 @@ function showMob(code) {
     $('mtm').textContent = txt;
     $('mtm').classList.toggle('long', txt.length > 5);
     $('mbar').style.width = (over ? 0 : Math.min(1, left / total) * 100) + '%';
+    $('msec').style.width = (over ? 0 : (left % 60) / 60 * 100) + '%';
     $('mback').textContent = over ? (icon === 'play' ? `Vamos começar! Começou há ${fmt((now - end) / 1000)}` : `Hora de voltar! Encerrou há ${fmt((now - end) / 1000)}`) : (icon === 'play' ? 'Começamos às ' : 'Voltamos às ') + hm(new Date(end));
     m.classList.toggle('over', over);
     m.classList.toggle('last', !over && left <= 60);
