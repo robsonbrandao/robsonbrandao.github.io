@@ -657,6 +657,7 @@ function showMob(code) {
   const m = $('mob');
   if (!end) { hideMob(); return; }
   m.hidden = false;
+  document.body.style.overflow = 'hidden';
   m.style.setProperty('--c', okColor('#' + (col || '')));
   m.innerHTML = `<div class="bg"></div><div class="in"><div class="ty">${svg(ICONS[icon] || ICONS.cup)}<span id="mt"></span></div><div class="tm" role="timer" id="mtm"></div><div class="bar"><i id="mbar"></i></div><div class="back" id="mback"></div><p>O timer roda no seu celular. Deixe esta tela aberta e volte quando zerar.</p></div><a class="bye" href="#">Sou o professor: abrir o painel</a>`;
   $('mt').textContent = title;
@@ -681,6 +682,7 @@ function hideMob() {
   if (m.hidden) return;
   clearInterval(mobT);
   m.hidden = true; m.innerHTML = '';
+  if (!R) document.body.style.overflow = '';
   document.title = 'Intervalo RB';
   unwake();
 }
