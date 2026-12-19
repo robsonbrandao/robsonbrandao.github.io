@@ -1328,8 +1328,20 @@ function applyImport(text) {
   xmsg(`Configuração importada: ${o.types.length} tipos de intervalo.`);
   $('x-undo').hidden = false;
 }
+let dlNS = null;
 $('x-file').hidden = framed;
-$('x-file').addEventListener('click', () => {
+try { if (framed && window.claude?.use) window.claude.use('downloads').then(ns => { dlNS = ns; if (ns) $('x-file').hidden = false; }, () => {}); } catch (e) {}
+$('x-file').addEventListener('click', async () => {
+  if (dlNS) {
+    try { await dlNS.save({filename: 'intervalo-configuracao.json', data: new Blob([exportText()], {type: 'application/json'})}); xmsg('Arquivo intervalo-configuracao.json salvo. No outro computador, use Importar arquivo.'); }
+    catch (e) {
+      const c = (e && e.code) || '';
+      if (c === 'declined') xmsg('Download cancelado.');
+      else if (c === 'rate_limited') xmsg('Já há um pedido de download aberto. Tente de novo em instantes.');
+      else { xmsg('Não deu para baixar aqui. Use Copiar configuração.'); $('x-file').hidden = true; }
+    }
+    return;
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([exportText()], {type: 'application/json'}));
   a.download = 'intervalo-configuracao.json';
