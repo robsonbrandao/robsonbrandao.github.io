@@ -221,6 +221,13 @@ textarea{resize:vertical;min-height:76px;line-height:1.45}
 .zc input:focus-visible+span{outline:3px solid var(--hot);outline-offset:2px}
 .steps{margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px}
 .steps li::marker{color:var(--hot);font-weight:600}
+.xfer{margin-top:20px}
+.row0{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.xfer h2{font:500 24px/1.2 var(--hd);margin:0 0 6px}
+.xfer details summary{cursor:pointer;padding:10px 0;font-weight:500}
+.xfer details textarea{margin:6px 0 10px}
+.xres{margin:0;font-weight:500}
+.xres:empty{display:none}
 .eff{font-size:14px;background:var(--bg);border-radius:10px;padding:10px 12px;overflow-wrap:anywhere}
 </style>
 <section class="band" id="ajustes"><div class="wrapc">
@@ -241,6 +248,16 @@ textarea{resize:vertical;min-height:76px;line-height:1.45}
         <li>Se mudar o tempo depois que a turma escaneou, peça para escanearem de novo: o QR na tela se atualiza sozinho.</li>
       </ol>
     </div>
+  </div>
+  <div class="ctl xfer" id="levar">
+    <div><h2>Levar para outro computador</h2><p class="hint">Guarda tipos de intervalo, fotos próprias, slide do telão, fusos e ajustes. No outro computador, abra o app e importe.</p></div>
+    <div class="row0">
+      <button class="btn dark" type="button" id="x-file">Baixar arquivo de configuração</button>
+      <button class="btn" type="button" id="x-copy">Copiar configuração</button>
+      <label class="btn">Importar arquivo<input type="file" id="x-open" accept=".json,application/json" hidden></label>
+    </div>
+    <details><summary>Colar uma configuração copiada</summary><textarea id="x-paste" placeholder="Cole aqui o texto copiado no outro computador"></textarea><button class="btn" type="button" id="x-import">Importar texto colado</button></details>
+    <div class="row0"><p class="xres" id="x-msg" aria-live="polite"></p><button class="btn" type="button" id="x-undo" hidden>Desfazer importação</button></div>
   </div>
 </div></section>
 
@@ -1271,6 +1288,73 @@ $('dform').addEventListener('submit', e => {
   if (!save()) { S.types = old; $('d-imghint').textContent = 'A foto não coube no armazenamento do navegador. Use uma imagem menor.'; return; }
   if (isNew || t.id === S.sel) { S.sel = t.id; S.min = t.min; S.title = ''; }
   $('dlg').close(); syncFields(); renderTypes(); renderChips(); refresh();
+});
+
+/* levar a configuração para outro computador */
+const isImg = v => typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v);
+function cleanState(d) {
+  if (!d || !Array.isArray(d.types) || !d.types.length) return null;
+  const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', seen = new Set(), o = {v: 2};
+  o.types = d.types.slice(0, 40).filter(t => t && typeof t === 'object').map((t, i) => {
+    let id = str(t.id, 40).replace(/[^\w-]/g, '') || 't' + i;
+    while (seen.has(id)) id += '-' + i;
+    seen.add(id);
+    return {id, name: str(t.name, 40) || 'Intervalo', min: Math.max(1, Math.min(600, Math.round(+t.min || 10))), icon: ICONS[t.icon] ? t.icon : 'cup', color: okColor(t.color), bg: isImg(t.bg) ? t.bg : '', scene: hasScene(t.scene) ? t.scene : ''};
+  });
+  if (!o.types.length) return null;
+  o.sel = o.types.some(t => t.id === d.sel) ? d.sel : o.types[0].id;
+  o.mode = d.mode === 'until' ? 'until' : 'dur';
+  o.min = Math.max(1, Math.min(600, Math.round(+d.min || 15)));
+  o.until = /^\d{2}:\d{2}$/.test(d.until || '') ? d.until : '';
+  for (const [k, n] of [['title', 40], ['msg', 220], ['brand', 40], ['course', 50], ['link', 300], ['talk', 90], ['speaker', 50], ['role', 60]]) o[k] = str(d[k], n);
+  for (const k of ['music', 'beep', 'qr']) o[k] = !!d[k];
+  o.zones = Array.isArray(d.zones) ? d.zones.filter(z => ZONES.some(x => x[0] === z)) : [];
+  o.slideImg = isImg(d.slideImg) ? d.slideImg : '';
+  return o;
+}
+const exportText = () => JSON.stringify({app: 'intervalo', versao: 2, exportado: new Date().toISOString(), origem: PUBLIC_URL, config: S});
+const xmsg = t => { $('x-msg').textContent = t; };
+let undoState = null;
+function applyImport(text) {
+  let d;
+  try { d = JSON.parse(text); } catch (e) { xmsg('Esse texto não é uma configuração do Intervalo.'); return; }
+  const o = cleanState(d && d.config ? d.config : d);
+  if (!o) { xmsg('Esse arquivo não é uma configuração do Intervalo.'); return; }
+  const before = JSON.stringify(S);
+  Object.assign(S, o);
+  if (!save()) { Object.assign(S, JSON.parse(before)); xmsg('A configuração não coube no armazenamento do navegador. Tente com menos fotos próprias.'); return; }
+  undoState = before;
+  syncFields(); renderTypes(); renderChips(); renderZones(); linkHint(); renderPreview();
+  xmsg(`Configuração importada: ${o.types.length} tipos de intervalo.`);
+  $('x-undo').hidden = false;
+}
+$('x-file').hidden = framed;
+$('x-file').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([exportText()], {type: 'application/json'}));
+  a.download = 'intervalo-configuracao.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  xmsg('Arquivo intervalo-configuracao.json baixado. No outro computador, use Importar arquivo.');
+});
+$('x-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(exportText()); xmsg('Configuração copiada. No outro computador, cole em "Colar uma configuração copiada".'); }
+  catch (e) { const ta = $('x-paste'); ta.closest('details').open = true; ta.value = exportText(); ta.select(); xmsg('Selecionei o texto da configuração acima: copie com Ctrl+C.'); }
+});
+$('x-open').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => applyImport(String(fr.result));
+  fr.onerror = () => xmsg('Não consegui ler esse arquivo.');
+  fr.readAsText(f);
+});
+$('x-import').addEventListener('click', () => { const v = $('x-paste').value.trim(); if (v) { applyImport(v); $('x-paste').value = ''; } else xmsg('Cole o texto da configuração primeiro.'); });
+$('x-undo').addEventListener('click', () => {
+  if (!undoState) return;
+  Object.assign(S, JSON.parse(undoState)); undoState = null; save();
+  syncFields(); renderTypes(); renderChips(); renderZones(); linkHint(); renderPreview();
+  $('x-undo').hidden = true; xmsg('Importação desfeita.');
 });
 
 /* ovo de Páscoa */
