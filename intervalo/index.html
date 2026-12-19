@@ -86,9 +86,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .scr .zn b{color:#eaf6fa;font-weight:600;font-variant-numeric:tabular-nums}
 .scr .msg{margin-top:3.4cqh;max-width:50cqw;font-size:min(3cqh,2.5cqw);line-height:1.35;white-space:pre-line;padding-left:2cqw;border-left:.5cqh solid var(--c);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .scr .msg:empty{display:none}
-.scr .qr{position:absolute;right:4cqw;bottom:5cqh;display:flex;flex-direction:column;align-items:center;gap:.8cqh;background:rgba(255,255,255,.94);color:#06222e;border-radius:1.4cqh;padding:1.1cqh 1.1cqh .9cqh;line-height:1.2;text-align:center}
-.scr .qr svg{width:11cqh;height:11cqh;flex:none;display:block}
-.scr .qr b{display:block;font:600 min(1.6cqh,1.3cqw)/1.1 var(--hd);white-space:nowrap}
+.scr .qr{position:absolute;left:6cqw;bottom:5.5cqh;display:flex;align-items:center;gap:1.5cqh;background:rgba(255,255,255,.94);color:#06222e;border-radius:1.4cqh;padding:1cqh 2cqh 1cqh 1cqh;line-height:1.25}
+.scr .qr small{display:block;font-size:min(1.6cqh,1.3cqw);opacity:.75;white-space:nowrap}
+.scr.has-qr .in{padding-bottom:19.5cqh}
+.scr.has-qr .tm{font-size:min(28cqh,23cqw)}
+.scr.has-qr .tm.long{font-size:min(21cqh,16cqw)}
+.scr .qr svg{width:10cqh;height:10cqh;flex:none;display:block}
+.scr .qr b{display:block;font:600 min(2cqh,1.6cqw)/1.2 var(--hd);white-space:nowrap;margin-bottom:.3cqh}
 .scr .qr.ph svg{opacity:.3}
 .scr .tag{display:none;font:600 .45em/1 var(--hd);color:#06222e;background:#eaf6fa;border-radius:1cqh;padding:.8cqh 1.4cqh;margin-left:1cqh}
 .scr.paused .tag{display:inline-block}
@@ -778,19 +782,20 @@ function paint(r, st) {
   r.el.classList.toggle('last', !st.over && !st.paused && st.left <= 60 && st.total > 90);
 }
 function setQR(r, link, hide) {
-  const q = r.qr;
-  if (!S.qr || hide || typeof qrcode !== 'function') { q.hidden = true; return; }
-  q.hidden = false;
+  const q = r.qr, off = !S.qr || hide || typeof qrcode !== 'function';
+  q.hidden = off;
+  r.el.classList.toggle('has-qr', !off);
+  if (off) return;
   const k = link || 'none';
   if (q.dataset.k === k) return;
   q.dataset.k = k;
   if (!link) {
     q.className = 'qr ph';
-    q.innerHTML = svg(ICONS.code, 1.4) + '<b>Link em Ajustes</b>';
+    q.innerHTML = svg(ICONS.code, 1.4) + '<span><b>Timer no celular</b><small>Defina o link em Ajustes</small></span>';
     return;
   }
   q.className = 'qr';
-  q.innerHTML = qrSvg(link) + '<b>Timer no celular</b>';
+  q.innerHTML = qrSvg(link) + '<span><b>Timer no celular</b><small>Aponte a câmera</small></span>';
 }
 
 /* prévia */
